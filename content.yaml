@@ -86,8 +86,7 @@ userstudy_text: |
   To confirm the improvement is visible to people, we ran a paired human-preference study on LTX-2
   and Wan&nbsp;2.1, comparing AttnSteer against Attend-and-Excite baseline on object presence, photorealism,
   and motion smoothness. 37 volunteer annotators completed 622 clip judgements. AttnSteer is preferred
-  on every question and both backbones. The largest margin is object presence on Wan&nbsp;2.1
-  (73.9% of decisive votes); photorealism and motion smoothness — included as quality guardrails —
+  on every question and both backbones. Photorealism and motion smoothness — included as quality guardrails —
   also come out in our favor (58–67%).
 
 userstudy_caption: "Bars show share of all votes; percentage at right = decisive-vote win rate for Ours."
