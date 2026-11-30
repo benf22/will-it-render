@@ -116,13 +116,15 @@ LABEL_NUDGE = {
 }
 
 # animation timing
-N_INTRO       = 10   # 0.6 s — axes appear
-N_DRAW        = 48   # 3.0 s — per drawing phase
-N_HOLD_LINE   = 24   # 1.5 s — hold per phase
-N_K_APPEAR    =  6   # 0.4 s — column + dots appear, no arrow
-N_K_ARROW     = 10   # 0.6 s — arrow grows from center outward
-N_K_HOLD      = 16   # 1.0 s — full display hold with gap box
-N_K_TRANS     =  8   # 0.5 s — span slides to next k
+N_INTRO           = 10   # 0.6 s — axes appear
+N_DRAW_BASELINES  = 36   # 2.25 s — draw 3 baselines together (bit faster)
+N_DRAW_OURS       = 48   # 3.0 s — draw AttnSteer (ours)
+N_HOLD_BASELINES  =  4   # 0.25 s — brief pause before ours draws (much faster)
+N_HOLD_OURS       = 24   # 1.5 s — hold after ours before k-comparison
+N_K_APPEAR        =  6   # 0.4 s — column + dots appear, no arrow
+N_K_ARROW         =  9   # 0.56 s — arrow grows (15% faster than 10)
+N_K_HOLD          = 16   # 1.0 s — full display hold with gap box
+N_K_TRANS         =  8   # 0.5 s — span slides to next k
 
 # ---------------------------------------------------------------------------
 
@@ -228,8 +230,8 @@ def make_plot_frames():
         frames.append(to_frame(fig))
 
     # ---- 2a. Draw baselines (Base, Best-of-N, A&E) simultaneously --------------
-    for fi in range(N_DRAW):
-        t     = ease(fi / N_DRAW)
+    for fi in range(N_DRAW_BASELINES):
+        t     = ease(fi / N_DRAW_BASELINES)
         k_max = K_VALS[0] + t * (K_VALS[-1] - K_VALS[0])
         redraw_base([])
         for name in BASELINES:
@@ -240,13 +242,13 @@ def make_plot_frames():
     for name in BASELINES:
         visible[name] = (list(K_VALS), list(PLOT_DATA[name]['y']))
 
-    for _ in range(N_HOLD_LINE):
+    for _ in range(N_HOLD_BASELINES):
         redraw_base(BASELINES)
         frames.append(to_frame(fig))
 
     # ---- 2b. Draw AttnSteer (ours) last ----------------------------------------
-    for fi in range(N_DRAW):
-        t     = ease(fi / N_DRAW)
+    for fi in range(N_DRAW_OURS):
+        t     = ease(fi / N_DRAW_OURS)
         k_max = K_VALS[0] + t * (K_VALS[-1] - K_VALS[0])
         redraw_base(BASELINES)
         xs, ys = partial_xy(K_VALS, PLOT_DATA[OURS_NAME]['y'], k_max)
@@ -255,7 +257,7 @@ def make_plot_frames():
 
     visible[OURS_NAME] = (list(K_VALS), list(PLOT_DATA[OURS_NAME]['y']))
 
-    for _ in range(N_HOLD_LINE):
+    for _ in range(N_HOLD_OURS):
         redraw_base(list(LINE_ORDER))
         frames.append(to_frame(fig))
 
@@ -296,12 +298,13 @@ def make_plot_frames():
                     fontsize=14, ha='center', va='top')
 
             if arrow_t > 0:
-                # arrow grows from midpoint outward to both dots
+                # arrow grows from midpoint outward to both dots; zorder=12 → on top of gap box
                 arrow_bot = mid_y - arrow_t * (mid_y - base_y)
                 arrow_top = mid_y + arrow_t * (ours_y - mid_y)
-                ax.annotate('', xy=(k, arrow_top), xytext=(k, arrow_bot),
-                            arrowprops=dict(arrowstyle='<->', color='#1f2937',
-                                            lw=2.5, mutation_scale=22))
+                ann = ax.annotate('', xy=(k, arrow_top), xytext=(k, arrow_bot),
+                                  arrowprops=dict(arrowstyle='<->', color='#1f2937',
+                                                  lw=2.5, mutation_scale=22))
+                ann.arrow_patch.set_zorder(12)
 
             if show_box:
                 # gap box at midpoint of the arrow, white bg covers arrow
