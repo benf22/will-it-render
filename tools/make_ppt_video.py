@@ -55,11 +55,11 @@ FONT_BOLD = "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans-Bold.ttf"
 # --- frame geometry --------------------------------------------------------
 SCALE   = 2
 VID_W   = 960 * SCALE   # 1920
-VID_H   = 276 * SCALE   # 552
 TOP_H   = 96
 BOT_H   = 116
-FRAME_W = VID_W          # 1920
-FRAME_H = VID_H + TOP_H + BOT_H   # 764
+FRAME_W = VID_W                    # 1920
+FRAME_H = 1080                     # 16:9
+VID_H   = FRAME_H - TOP_H - BOT_H # 868
 FSIZE   = 34
 
 FPS      = 16
