@@ -211,7 +211,7 @@ def make_plot_frames():
     DPI = 100
     fig = plt.figure(figsize=(FRAME_W/DPI, FRAME_H/DPI), dpi=DPI)
     ax  = fig.add_subplot(111)
-    fig.subplots_adjust(left=0.08, right=0.72, top=0.84, bottom=0.21)
+    fig.subplots_adjust(left=0.08, right=0.78, top=0.84, bottom=0.21)
 
     frames  = []
     visible = {}   # name -> (xs, ys) once fully drawn
