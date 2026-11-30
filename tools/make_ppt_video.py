@@ -420,11 +420,18 @@ def read_frames(path):
         capture_output=True, text=True, check=True,
     )
     tok = probe.stdout.strip().split(",")
+    src_w, src_h = int(tok[0]), int(tok[1])
     fps_num, fps_den = map(int, tok[2].split("/"))
     fps = fps_num / fps_den
-    bg = f"0x{C_BG[0]:02X}{C_BG[1]:02X}{C_BG[2]:02X}"
-    vf = (f"scale={VID_W}:{VID_H}:flags=lanczos:force_original_aspect_ratio=decrease,"
-          f"pad={VID_W}:{VID_H}:(ow-iw)/2:(oh-ih)/2:color={bg}")
+    # fit inside VID_W×VID_H preserving source AR; round to even for codec
+    s     = min(VID_W / src_w, VID_H / src_h)
+    fit_w = int(src_w * s) & ~1
+    fit_h = int(src_h * s) & ~1
+    pad_x = (VID_W - fit_w) // 2
+    pad_y = (VID_H - fit_h) // 2
+    bg    = f"0x{C_BG[0]:02X}{C_BG[1]:02X}{C_BG[2]:02X}"
+    vf    = (f"scale={fit_w}:{fit_h}:flags=lanczos,"
+             f"pad={VID_W}:{VID_H}:{pad_x}:{pad_y}:color={bg}")
     proc = subprocess.Popen(
         ["ffmpeg", "-i", path, "-vf", vf,
          "-f", "rawvideo", "-pix_fmt", "rgb24",
