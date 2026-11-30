@@ -304,10 +304,10 @@ def make_plot_frames():
                                             lw=2.5, mutation_scale=22))
 
             if show_box:
-                # gap box above ours label — clearly on top
-                ax.text(k, ours_y + 8, f"+{gap:.1f}%",
-                        color='#1f2937', fontsize=17, ha='center', va='bottom',
-                        fontweight='bold', clip_on=False,
+                # gap box at midpoint of the arrow, white bg covers arrow
+                ax.text(k, mid_y, f"+{gap:.1f}%",
+                        color='#1f2937', fontsize=17, ha='center', va='center',
+                        fontweight='bold', zorder=11,
                         bbox=dict(boxstyle='round,pad=0.35', facecolor='white',
                                   edgecolor='#9ca3af', alpha=0.95))
 
