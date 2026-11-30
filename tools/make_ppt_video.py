@@ -207,6 +207,10 @@ def to_frame(fig):
 
 # ---------------------------------------------------------------------------
 
+K_COMPARE = [4, 5, 6, 7]   # only show gap comparison for k=4..7
+N_K_FINAL_HOLD = 8          # 0.5 s hold after arrow fully exposed
+
+
 def make_plot_frames():
     DPI = 100
     fig = plt.figure(figsize=(FRAME_W/DPI, FRAME_H/DPI), dpi=DPI)
@@ -214,7 +218,7 @@ def make_plot_frames():
     fig.subplots_adjust(left=0.08, right=0.78, top=0.84, bottom=0.21)
 
     frames  = []
-    visible = {}   # name -> (xs, ys) once fully drawn
+    visible = {}
 
     def redraw_base(labels_to_show):
         ax.cla()
@@ -230,41 +234,25 @@ def make_plot_frames():
         redraw_base([])
         frames.append(to_frame(fig))
 
-    # ---- 2a. Draw baselines (Base, Best-of-N, A&E) simultaneously --------------
+    # ---- 2. Draw all 4 lines simultaneously ------------------------------------
     for fi in range(N_DRAW_BASELINES):
         t     = ease(fi / N_DRAW_BASELINES)
         k_max = K_VALS[0] + t * (K_VALS[-1] - K_VALS[0])
         redraw_base([])
-        for name in BASELINES:
+        for name in LINE_ORDER:
             xs, ys = partial_xy(K_VALS, PLOT_DATA[name]['y'], k_max)
             draw_line(ax, name, xs, ys)
         frames.append(to_frame(fig))
 
-    for name in BASELINES:
+    for name in LINE_ORDER:
         visible[name] = (list(K_VALS), list(PLOT_DATA[name]['y']))
-
-    for _ in range(N_HOLD_BASELINES):
-        redraw_base(BASELINES)
-        frames.append(to_frame(fig))
-
-    # ---- 2b. Draw AttnSteer (ours) last ----------------------------------------
-    for fi in range(N_DRAW_OURS):
-        t     = ease(fi / N_DRAW_OURS)
-        k_max = K_VALS[0] + t * (K_VALS[-1] - K_VALS[0])
-        redraw_base(BASELINES)
-        xs, ys = partial_xy(K_VALS, PLOT_DATA[OURS_NAME]['y'], k_max)
-        draw_line(ax, OURS_NAME, xs, ys)
-        frames.append(to_frame(fig))
-
-    visible[OURS_NAME] = (list(K_VALS), list(PLOT_DATA[OURS_NAME]['y']))
 
     for _ in range(N_HOLD_OURS):
         redraw_base(list(LINE_ORDER))
         frames.append(to_frame(fig))
 
-    # ---- 3. k-by-k gap ---------------------------------------------------------
-    def draw_k_state(k, show_dots=True, arrow_t=0.0, show_box=False,
-                     span_center=None):
+    # ---- 3. k-by-k gap (k=4..7) -----------------------------------------------
+    def draw_k_state(k, arrow_t=0.0, span_center=None):
         ki     = K_VALS.index(k)
         base_y = PLOT_DATA['Base model']['y'][ki]
         ours_y = PLOT_DATA[OURS_NAME]['y'][ki]
@@ -282,61 +270,50 @@ def make_plot_frames():
         sc = span_center if span_center is not None else k
         ax.axvspan(sc - 0.45, sc + 0.45, alpha=0.13, color='#374151', zorder=1)
 
-        if show_dots:
-            ax.plot(k, ours_y, 'o', color=PLOT_DATA[OURS_NAME]['color'],
-                    markersize=18, zorder=10, markeredgewidth=2.5,
-                    markeredgecolor='white')
-            ax.plot(k, base_y, 'o', color=PLOT_DATA['Base model']['color'],
-                    markersize=16, zorder=10, markeredgewidth=2.5,
-                    markeredgecolor='white')
-            # ours value: above the ours dot (above arrow top)
-            ax.text(k, ours_y + 2.5, f"{ours_y:.1f}%",
-                    color=PLOT_DATA[OURS_NAME]['color'],
-                    fontsize=15, ha='center', va='bottom', fontweight='bold')
-            # base value: below the base dot (below arrow bottom)
-            ax.text(k, base_y - 2.5, f"{base_y:.1f}%",
-                    color=PLOT_DATA['Base model']['color'],
-                    fontsize=14, ha='center', va='top')
+        # dots + value labels always visible once draw_k_state is called
+        ax.plot(k, ours_y, 'o', color=PLOT_DATA[OURS_NAME]['color'],
+                markersize=18, zorder=10, markeredgewidth=2.5, markeredgecolor='white')
+        ax.plot(k, base_y, 'o', color=PLOT_DATA['Base model']['color'],
+                markersize=16, zorder=10, markeredgewidth=2.5, markeredgecolor='white')
+        ax.text(k, ours_y + 2.5, f"{ours_y:.1f}%",
+                color=PLOT_DATA[OURS_NAME]['color'],
+                fontsize=15, ha='center', va='bottom', fontweight='bold')
+        ax.text(k, base_y - 2.5, f"{base_y:.1f}%",
+                color=PLOT_DATA['Base model']['color'],
+                fontsize=14, ha='center', va='top')
 
-            if arrow_t > 0:
-                # arrow grows from midpoint outward; FancyArrowPatch gives reliable zorder
-                arrow_bot = mid_y - arrow_t * (mid_y - base_y)
-                arrow_top = mid_y + arrow_t * (ours_y - mid_y)
-                arr = FancyArrowPatch(
-                    posA=(k, arrow_bot), posB=(k, arrow_top),
-                    arrowstyle='<->', color='#1f2937',
-                    linewidth=2.5, mutation_scale=22,
-                    zorder=11, transform=ax.transData,
-                )
-                ax.add_patch(arr)
+        if arrow_t > 0:
+            arrow_bot = mid_y - arrow_t * (mid_y - base_y)
+            arrow_top = mid_y + arrow_t * (ours_y - mid_y)
+            arr = FancyArrowPatch(
+                posA=(k, arrow_bot), posB=(k, arrow_top),
+                arrowstyle='<->', color='#1f2937',
+                linewidth=2.5, mutation_scale=22,
+                zorder=11, transform=ax.transData,
+            )
+            ax.add_patch(arr)
+            # gap box shown immediately with arrow (not deferred to hold)
+            ax.text(k, mid_y, f"+{gap:.1f}%",
+                    color='#1f2937', fontsize=17, ha='center', va='center',
+                    fontweight='bold', zorder=12,
+                    bbox=dict(boxstyle='round,pad=0.35', facecolor='white',
+                              edgecolor='#9ca3af', alpha=0.95))
 
-            if show_box:
-                ax.text(k, mid_y, f"+{gap:.1f}%",
-                        color='#1f2937', fontsize=17, ha='center', va='center',
-                        fontweight='bold', zorder=12,
-                        bbox=dict(boxstyle='round,pad=0.35', facecolor='white',
-                                  edgecolor='#9ca3af', alpha=0.95))
-
-    for ki_idx, k in enumerate(K_VALS):
-        # appear: column + dots + labels (no arrow)
-        for _ in range(N_K_APPEAR):
-            draw_k_state(k, show_dots=True, arrow_t=0.0, show_box=False)
-            frames.append(to_frame(fig))
-
-        # arrow grows from center outward
+    for ki_idx, k in enumerate(K_COMPARE):
+        # no delay before arrow — start immediately (dots + span appear on frame 1)
         for fi in range(N_K_ARROW):
             t = ease((fi + 1) / N_K_ARROW)
-            draw_k_state(k, show_dots=True, arrow_t=t, show_box=False)
+            draw_k_state(k, arrow_t=t)
             frames.append(to_frame(fig))
 
-        # hold with gap box above top dot
-        for _ in range(N_K_HOLD):
-            draw_k_state(k, show_dots=True, arrow_t=1.0, show_box=True)
+        # 0.5 s hold after arrow fully exposed
+        for _ in range(N_K_FINAL_HOLD):
+            draw_k_state(k, arrow_t=1.0)
             frames.append(to_frame(fig))
 
-        # slide span to next k
-        if ki_idx < len(K_VALS) - 1:
-            k_next = K_VALS[ki_idx + 1]
+        # slide span to next k — no delay before next arrow
+        if ki_idx < len(K_COMPARE) - 1:
+            k_next = K_COMPARE[ki_idx + 1]
             for fi in range(N_K_TRANS):
                 t = ease(fi / N_K_TRANS)
                 sc = k + t * (k_next - k)
