@@ -22,6 +22,7 @@ from PIL import Image, ImageDraw, ImageFont
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.patches import FancyArrowPatch
 
 # ---------------------------------------------------------------------------
 REPO    = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -158,7 +159,7 @@ def setup_ax(ax, fig):
     ax.set_xticks(K_VALS)
     ax.set_xticklabels([str(k) for k in K_VALS])
     ax.set_yticks([0, 20, 40, 60, 80, 100])
-    ax.set_xlabel('Objects requested in prompt', fontsize=22, labelpad=12)
+    ax.set_xlabel('Objects requested in prompt', fontsize=16, labelpad=4)
     ax.set_ylabel('Accuracy', fontsize=22, labelpad=12)
     ax.tick_params(labelsize=18)
     # Two-line title: large bold main + smaller subtitle
@@ -298,13 +299,16 @@ def make_plot_frames():
                     fontsize=14, ha='center', va='top')
 
             if arrow_t > 0:
-                # arrow grows from midpoint outward to both dots; zorder=12 → on top of gap box
+                # arrow grows from midpoint outward; FancyArrowPatch gives reliable zorder
                 arrow_bot = mid_y - arrow_t * (mid_y - base_y)
                 arrow_top = mid_y + arrow_t * (ours_y - mid_y)
-                ann = ax.annotate('', xy=(k, arrow_top), xytext=(k, arrow_bot),
-                                  arrowprops=dict(arrowstyle='<->', color='#1f2937',
-                                                  lw=2.5, mutation_scale=22))
-                ann.arrow_patch.set_zorder(12)
+                arr = FancyArrowPatch(
+                    posA=(k, arrow_bot), posB=(k, arrow_top),
+                    arrowstyle='<->', color='#1f2937',
+                    linewidth=2.5, mutation_scale=22,
+                    zorder=15, transform=ax.transData,
+                )
+                ax.add_patch(arr)
 
             if show_box:
                 # gap box at midpoint of the arrow, white bg covers arrow
