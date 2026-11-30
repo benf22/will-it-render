@@ -116,16 +116,16 @@ LABEL_NUDGE = {
     'AttnSteer (ours)': 0,
 }
 
-# animation timing
-N_INTRO           = 10   # 0.6 s — axes appear
-N_DRAW_BASELINES  = 36   # 2.25 s — draw 3 baselines together (bit faster)
-N_DRAW_OURS       = 48   # 3.0 s — draw AttnSteer (ours)
-N_HOLD_BASELINES  =  4   # 0.25 s — brief pause before ours draws (much faster)
-N_HOLD_OURS       = 24   # 1.5 s — hold after ours before k-comparison
-N_K_APPEAR        = 12   # 0.75 s — column + dots appear, no arrow
-N_K_ARROW         = 18   # 1.125 s — arrow grows
-N_K_HOLD          = 32   # 2.0 s — full display hold with gap box
-N_K_TRANS         =  8   # 0.5 s — span slides to next k
+# animation timing (40% faster than original design)
+N_INTRO           =  6   # 0.375 s — axes appear
+N_DRAW_BASELINES  = 22   # 1.375 s — draw 3 baselines together
+N_DRAW_OURS       = 29   # 1.8 s — draw AttnSteer (ours)
+N_HOLD_BASELINES  =  2   # 0.125 s — brief pause before ours draws
+N_HOLD_OURS       = 14   # 0.875 s — hold after ours before k-comparison
+N_K_APPEAR        =  7   # 0.44 s — column + dots appear, no arrow
+N_K_ARROW         = 11   # 0.69 s — arrow grows
+N_K_HOLD          = 19   # 1.19 s — full display hold with gap box
+N_K_TRANS         =  5   # 0.31 s — span slides to next k
 
 # ---------------------------------------------------------------------------
 
@@ -423,15 +423,12 @@ def read_frames(path):
     src_w, src_h = int(tok[0]), int(tok[1])
     fps_num, fps_den = map(int, tok[2].split("/"))
     fps = fps_num / fps_den
-    # fit inside VID_W×VID_H preserving source AR; round to even for codec
-    s     = min(VID_W / src_w, VID_H / src_h)
-    fit_w = int(src_w * s) & ~1
+    # scale to fit width, preserve AR — no vertical padding (handled in build_clip_frames)
+    s     = VID_W / src_w
+    fit_w = VID_W
     fit_h = int(src_h * s) & ~1
-    pad_x = (VID_W - fit_w) // 2
-    pad_y = (VID_H - fit_h) // 2
     bg    = f"0x{C_BG[0]:02X}{C_BG[1]:02X}{C_BG[2]:02X}"
-    vf    = (f"scale={fit_w}:{fit_h}:flags=lanczos,"
-             f"pad={VID_W}:{VID_H}:{pad_x}:{pad_y}:color={bg}")
+    vf    = f"scale={fit_w}:{fit_h}:flags=lanczos"
     proc = subprocess.Popen(
         ["ffmpeg", "-i", path, "-vf", vf,
          "-f", "rawvideo", "-pix_fmt", "rgb24",
@@ -440,9 +437,9 @@ def read_frames(path):
     )
     raw  = proc.stdout.read()
     proc.wait()
-    fsz = VID_W * VID_H * 3
+    fsz = VID_W * fit_h * 3
     n   = len(raw) // fsz
-    return [np.frombuffer(raw[i*fsz:(i+1)*fsz], dtype=np.uint8).reshape(VID_H,VID_W,3)
+    return [np.frombuffer(raw[i*fsz:(i+1)*fsz], dtype=np.uint8).reshape(fit_h, VID_W, 3)
             for i in range(n)], fps
 
 def build_clip_frames(info):
@@ -452,9 +449,17 @@ def build_clip_frames(info):
     header = make_header(fb)
     footer = make_footer(segs, fr, fb)
     src, fps = read_frames(os.path.join(VID_DIR, info["file"]))
-    n_src = len(src)
-    n_out = max(n_src, int(np.ceil(MIN_SECS * fps)))
-    return [np.vstack([header, src[i%n_src], footer]) for i in range(n_out)], fps
+    n_src  = len(src)
+    n_out  = max(n_src, int(np.ceil(MIN_SECS * fps)))
+    vid_h  = src[0].shape[0]
+    # center header+video+footer block vertically; no padding between them
+    block_h   = TOP_H + vid_h + BOT_H
+    top_pad_h = (FRAME_H - block_h) // 2
+    bot_pad_h = FRAME_H - block_h - top_pad_h
+    top_bar = np.full((top_pad_h, FRAME_W, 3), C_BG, dtype=np.uint8)
+    bot_bar = np.full((bot_pad_h, FRAME_W, 3), C_BG, dtype=np.uint8)
+    return [np.vstack([top_bar, header, src[i%n_src], footer, bot_bar])
+            for i in range(n_out)], fps
 
 # ---------------------------------------------------------------------------
 
