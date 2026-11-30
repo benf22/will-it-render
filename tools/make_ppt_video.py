@@ -122,9 +122,9 @@ N_DRAW_BASELINES  = 36   # 2.25 s — draw 3 baselines together (bit faster)
 N_DRAW_OURS       = 48   # 3.0 s — draw AttnSteer (ours)
 N_HOLD_BASELINES  =  4   # 0.25 s — brief pause before ours draws (much faster)
 N_HOLD_OURS       = 24   # 1.5 s — hold after ours before k-comparison
-N_K_APPEAR        =  6   # 0.4 s — column + dots appear, no arrow
-N_K_ARROW         =  9   # 0.56 s — arrow grows (15% faster than 10)
-N_K_HOLD          = 16   # 1.0 s — full display hold with gap box
+N_K_APPEAR        = 12   # 0.75 s — column + dots appear, no arrow
+N_K_ARROW         = 18   # 1.125 s — arrow grows
+N_K_HOLD          = 32   # 2.0 s — full display hold with gap box
 N_K_TRANS         =  8   # 0.5 s — span slides to next k
 
 # ---------------------------------------------------------------------------
@@ -422,9 +422,11 @@ def read_frames(path):
     tok = probe.stdout.strip().split(",")
     fps_num, fps_den = map(int, tok[2].split("/"))
     fps = fps_num / fps_den
+    bg = f"0x{C_BG[0]:02X}{C_BG[1]:02X}{C_BG[2]:02X}"
+    vf = (f"scale={VID_W}:{VID_H}:flags=lanczos:force_original_aspect_ratio=decrease,"
+          f"pad={VID_W}:{VID_H}:(ow-iw)/2:(oh-ih)/2:color={bg}")
     proc = subprocess.Popen(
-        ["ffmpeg", "-i", path,
-         "-vf", f"scale={VID_W}:{VID_H}:flags=lanczos",
+        ["ffmpeg", "-i", path, "-vf", vf,
          "-f", "rawvideo", "-pix_fmt", "rgb24",
          "-loglevel", "quiet", "pipe:1"],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
