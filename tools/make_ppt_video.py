@@ -306,14 +306,14 @@ def make_plot_frames():
                     posA=(k, arrow_bot), posB=(k, arrow_top),
                     arrowstyle='<->', color='#1f2937',
                     linewidth=2.5, mutation_scale=22,
-                    zorder=1, transform=ax.transData,
+                    zorder=11, transform=ax.transData,
                 )
                 ax.add_patch(arr)
 
             if show_box:
                 ax.text(k, mid_y, f"+{gap:.1f}%",
                         color='#1f2937', fontsize=17, ha='center', va='center',
-                        fontweight='bold', zorder=0,
+                        fontweight='bold', zorder=12,
                         bbox=dict(boxstyle='round,pad=0.35', facecolor='white',
                                   edgecolor='#9ca3af', alpha=0.95))
 
