@@ -208,7 +208,7 @@ def to_frame(fig):
 # ---------------------------------------------------------------------------
 
 K_COMPARE = [4, 5, 6, 7]   # only show gap comparison for k=4..7
-N_K_FINAL_HOLD = 8          # 0.5 s hold after arrow fully exposed
+N_K_FINAL_HOLD = 16         # 1.0 s hold after arrow fully exposed
 
 
 def make_plot_frames():
