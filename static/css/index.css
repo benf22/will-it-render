@@ -1,4 +1,6 @@
 :root {
+  /* Always render light; opt out of OS/browser auto dark-mode (e.g. Chrome Android Auto Dark). */
+  color-scheme: only light;
   --accent: #3b6fb6;
   --muted: #6b7280;
   --rule: #e5e7eb;
