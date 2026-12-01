@@ -11,7 +11,7 @@ tldr: |
   no model retraining, no hand-crafted objectives needed.
   
 carousel_caption: |
-  Each clip shows the **base model** (left) alongside **AttnSteer** (right),
+  Each clip shows the **base model** (<span class="is-hidden-mobile">left</span><span class="is-hidden-tablet">top</span>) alongside **AttnSteer** (<span class="is-hidden-mobile">right</span><span class="is-hidden-tablet">bottom</span>),
   generated from the same prompt and seed.
 
 abstract_p1: |
@@ -100,7 +100,7 @@ single_object_text: |
 single_object_table_note: "**Bold** = best within backbone. <u>Underline</u> = best across all backbones."
 
 carousel_caption_2: |
-  Each clip shows the **base model** (left) alongside **AttnSteer** (right),
+  Each clip shows the **base model** (<span class="is-hidden-mobile">left</span><span class="is-hidden-tablet">top</span>) alongside **AttnSteer** (<span class="is-hidden-mobile">right</span><span class="is-hidden-tablet">bottom</span>),
   generated from the same prompt and seed.
 
 temporal_text: |
